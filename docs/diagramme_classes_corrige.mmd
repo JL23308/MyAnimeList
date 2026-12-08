@@ -1,0 +1,179 @@
+---
+title: MyAnimeList - Recommandation d'animes (diagramme corrigé)
+config:
+  layout: elk
+---
+classDiagram
+    direction LR
+
+    class TypeAnime {
+        +id : Integer
+        +libelle : String
+    }
+    class Anime {
+        +malId : Integer
+        +titre : String
+        +titreJaponais : String [0..1]
+        +titreAnglais : String [0..1]
+        +image : String [0..1]
+        +scoreMAL : Decimal [0..1]
+        +rangMAL : Integer [0..1]
+        +nbMembresMAL : Integer [0..1]
+        +nbNotantsMAL : Integer [0..1]
+        +nbEpisodes : Integer [0..1]
+        +dateDebut : Date [0..1]
+        +dateFin : Date [0..1]
+        +statut : StatutDiffusion [0..1]
+        +classification : Classification [0..1]
+        +dureeEpisodeSec : Integer [0..1]
+        +synopsis : Text [0..1]
+    }
+    class Genre {
+        +id : Integer
+        +nom : String
+    }
+    class Studio {
+        +id : Integer
+        +nom : String
+    }
+    class StatistiqueVisionnage {
+        +nbEnCours : Integer
+        +nbTermine : Integer
+        +nbEnPause : Integer
+        +nbAbandonne : Integer
+        +nbPrevu : Integer
+        +nbMembres : Integer [0..1]
+        +nbFavoris : Integer [0..1]
+        +popularite : Integer [0..1]
+        +dateReleve : Date
+    }
+    class RepartitionNote {
+        +note : Integer [1..10]
+        +nbUtilisateurs : Integer
+    }
+    class TypeRelation {
+        +id : Integer
+        +libelle : String
+    }
+    class LienAnime {
+        <<association>>
+    }
+    class UtilisateurMAL {
+        +userId : Integer
+    }
+    class NoteMAL {
+        <<association>>
+        +note : Integer [1..10]
+    }
+    class Avis {
+        +reviewId : Integer
+        +texte : Text
+        +note : Integer [1..10] [0..1]
+        +nbEpisodesVus : Integer [0..1]
+        +datePublication : Timestamp [0..1]
+        +verdict : Verdict [0..1]
+        +nbNice : Integer
+        +nbLoveIt : Integer
+        +nbFunny : Integer
+        +nbConfusing : Integer
+        +nbInformative : Integer
+        +nbWellWritten : Integer
+        +nbCreative : Integer
+    }
+    class Compte {
+        +id : Integer
+        +pseudo : String «unique»
+        +email : String «unique»
+        +motDePasseHash : String
+        +dateInscription : DateTime
+    }
+    class NoteCompte {
+        <<association>>
+        +note : Integer [1..10]
+        +dateNote : DateTime
+    }
+    class LikeAnime {
+        <<association>>
+        +dateLike : DateTime
+    }
+    class LikeAvis {
+        <<association>>
+        +dateLike : DateTime
+    }
+    class MethodeCalcul {
+        +id : Integer
+        +code : String «unique»
+        +description : String
+    }
+    class SimilariteAnime {
+        <<association>>
+        +score : Decimal
+        +nbNotesCommunes : Integer
+        +dateCalcul : DateTime
+    }
+    class Recommandation {
+        +id : Integer
+        +score : Decimal
+        +rang : Integer
+        +dateCalcul : DateTime
+    }
+    class MesurePerformance {
+        +id : Integer
+        +traitement : String
+        +version : String
+        +implementation : String
+        +tailleEchantillon : Integer
+        +nbNotes : Integer
+        +repetition : Integer
+        +tempsMs : Decimal
+        +dateMesure : DateTime
+    }
+    class StatutDiffusion {
+        <<enumeration>>
+        FinishedAiring
+        CurrentlyAiring
+        NotYetAired
+    }
+    class Classification {
+        <<enumeration>>
+        G
+        PG
+        PG13
+        R
+        Rplus
+    }
+    class Verdict {
+        <<enumeration>>
+        Recommended
+        MixedFeelings
+        NotRecommended
+    }
+
+    TypeAnime "0..1" -- "*" Anime : type
+    Anime "*" -- "*" Genre : genres
+    Anime "*" -- "*" Studio : studios
+    Anime "1" *-- "0..1" StatistiqueVisionnage : relevé 2020
+    Anime "1" *-- "0..10" RepartitionNote : répartition 2020
+
+    Anime "1" -- "*" LienAnime : source
+    Anime "1" -- "*" LienAnime : cible
+    LienAnime "*" -- "1" TypeRelation : type
+
+    UtilisateurMAL "1" -- "*" NoteMAL
+    NoteMAL "*" -- "1" Anime
+    Anime "1" -- "*" Avis
+
+    Compte "*" -- "*" Genre : genresPreferes
+    Compte "1" -- "*" NoteCompte
+    NoteCompte "*" -- "1" Anime
+    Compte "1" -- "*" LikeAnime
+    LikeAnime "*" -- "1" Anime
+    Compte "1" -- "*" LikeAvis
+    LikeAvis "*" -- "1" Avis
+
+    Anime "1" -- "*" SimilariteAnime : animeA
+    Anime "1" -- "*" SimilariteAnime : animeB
+    SimilariteAnime "*" -- "1" MethodeCalcul
+    Compte "1" -- "*" Recommandation
+    Recommandation "*" -- "1" Anime : animeRecommande
+    Recommandation "*" -- "1" MethodeCalcul

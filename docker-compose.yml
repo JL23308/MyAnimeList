@@ -1,0 +1,49 @@
+name: myanimelist
+
+services:
+  db:
+    image: postgres:${POSTGRES_VERSION:-19}
+    environment:
+      POSTGRES_DB: mal
+      POSTGRES_USER: mal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mal}
+    command: >
+      postgres
+      -c shared_buffers=${PG_SHARED_BUFFERS:-1GB}
+      -c work_mem=${PG_WORK_MEM:-64MB}
+      -c maintenance_work_mem=${PG_MAINTENANCE_WORK_MEM:-1GB}
+      -c max_wal_size=8GB
+      -c wal_level=minimal
+      -c max_wal_senders=0
+      -c synchronous_commit=off
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    shm_size: 1g
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mal -d mal"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  outils:
+    build:
+      context: ./outils
+      args:
+        PYTHON_VERSION: ${PYTHON_VERSION:-3.15}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://mal:${POSTGRES_PASSWORD:-mal}@db:5432/mal
+      MAL_DOSSIER_DB: /app/db
+      MAL_DOSSIER_DONNEES: /app/data/raw
+    volumes:
+      - ./outils:/app/outils:ro
+      - ./db:/app/db:ro
+      - ./data:/app/data
+    command: ["sh", "-c", "python telecharger.py && python importer.py"]
+
+volumes:
+  pgdata:
